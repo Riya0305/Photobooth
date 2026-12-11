@@ -144,15 +144,14 @@ function Join({ session, onDone }: { session: Session; onDone: (s: Session) => v
       <header className="marquee">
         <h1 className="sign">{session.a.name} saved you a spot</h1>
         <p className="lede">
-          They already took their four shots. Take yours and the strip prints with you side by side. No peeking until
-          then.
+          Here are their four shots. Take yours and the strip prints with you side by side.
         </p>
       </header>
 
-      <ol className="thumbs hidden-shots" aria-label={`${session.a.name}’s shots, hidden until the strip prints`}>
-        {session.a.photos.map((src) => (
+      <ol className="thumbs" aria-label={`${session.a.name}’s shots`}>
+        {session.a.photos.map((src, i) => (
           <li key={src}>
-            <span>?</span>
+            <img src={src} alt={`${session.a.name}, shot ${i + 1}`} />
           </li>
         ))}
       </ol>

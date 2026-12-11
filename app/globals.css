@@ -369,13 +369,6 @@ a:focus-visible {
   animation: land 0.35s ease-out;
 }
 
-.hidden-shots li > span {
-  background:
-    radial-gradient(circle, #f0bccb 3px, transparent 3.5px) 0 0 / 14px 14px,
-    var(--blush);
-  font: 700 22px var(--body);
-}
-
 /* Waiting */
 .linkbox {
   display: flex;
