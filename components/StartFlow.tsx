@@ -9,7 +9,7 @@ import { NAME_MAX } from "@/lib/types";
 export default function StartFlow() {
   const router = useRouter();
   const nameRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState("Riya");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

@@ -119,7 +119,7 @@ function Waiting({
 
 function Join({ session, onDone }: { session: Session; onDone: (s: Session) => void }) {
   const nameRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState("Rish");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
