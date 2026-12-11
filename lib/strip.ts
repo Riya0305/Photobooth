@@ -1,3 +1,4 @@
+import { getBackground, heartPath, type BackgroundId } from "./backgrounds";
 import { LACE_URL } from "./lace";
 import type { CompleteSession } from "./types";
 
@@ -18,8 +19,6 @@ const FOOT = 230;
 const TILTS = [-1.3, 0.9, -0.7, 1.2];
 const H = TOP + PH * 4 + GAP * 3 + FOOT;
 
-const BG = "#fdf1f4";
-const DOT = "#f8dce4";
 const ROSE = "#b85f7a";
 const INK = "#6b3b48";
 
@@ -57,12 +56,7 @@ function mono(img: HTMLImageElement): HTMLCanvasElement {
 }
 
 function heart(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
-  ctx.beginPath();
-  ctx.moveTo(x, y + s * 0.35);
-  ctx.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.35);
-  ctx.bezierCurveTo(x - s * 0.5, y + s * 0.65, x, y + s * 0.85, x, y + s);
-  ctx.bezierCurveTo(x, y + s * 0.85, x + s * 0.5, y + s * 0.65, x + s * 0.5, y + s * 0.35);
-  ctx.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.35);
+  heartPath(ctx, x, y, s);
   ctx.fill();
 }
 
@@ -75,6 +69,7 @@ export async function drawStrip(
   a: HTMLImageElement[],
   b: HTMLImageElement[],
   bw: boolean,
+  background: BackgroundId = "dots",
 ): Promise<HTMLCanvasElement> {
   await document.fonts.ready;
   const lace = await loadImg(LACE_URL);
@@ -84,17 +79,8 @@ export async function drawStrip(
   const ctx = c.getContext("2d");
   if (!ctx) throw new Error("Canvas is unavailable.");
 
-  // Paper + polka dots
-  ctx.fillStyle = BG;
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = DOT;
-  for (let row = 0, y = 18; y < H; row++, y += 36) {
-    for (let x = row % 2 ? 36 : 18; x < W; x += 36) {
-      ctx.beginPath();
-      ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  // Paper
+  getBackground(background).paint(ctx, W, H);
 
   // Lace border
   for (let y = 0; y < H; y += LACE_W) ctx.drawImage(lace, 0, y, LACE_W, LACE_W);

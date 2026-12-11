@@ -475,6 +475,35 @@ a:focus-visible {
   color: #fff;
 }
 
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px var(--line);
+  color: #f2a9be;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px var(--rose);
+}
+
+.another {
+  margin-top: 4px;
+}
+
 @keyframes feed {
   0% {
     transform: translateY(-101%);

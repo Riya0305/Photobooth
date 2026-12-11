@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { BACKGROUNDS, type BackgroundId } from "@/lib/backgrounds";
 import { drawStrip, loadImg, stripDate, stripFileName } from "@/lib/strip";
 import type { CompleteSession } from "@/lib/types";
 
@@ -10,6 +12,7 @@ export default function StripPrint({ session }: { session: CompleteSession }) {
   const imgsRef = useRef<Imgs | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [mono, setMono] = useState(false);
+  const [bg, setBg] = useState<BackgroundId>("dots");
   const [src, setSrc] = useState<string | null>(null);
   const [run, setRun] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +35,7 @@ export default function StripPrint({ session }: { session: CompleteSession }) {
           ]);
           imgsRef.current = { a, b };
         }
-        const c = await drawStrip(session, imgsRef.current.a, imgsRef.current.b, mono);
+        const c = await drawStrip(session, imgsRef.current.a, imgsRef.current.b, mono, bg);
         const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.92));
         if (cancelled || !blob) return;
         canvasRef.current = c;
@@ -48,7 +51,7 @@ export default function StripPrint({ session }: { session: CompleteSession }) {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [session, mono]);
+  }, [session, mono, bg]);
 
   const downloadPdf = async () => {
     const c = canvasRef.current;
@@ -102,6 +105,21 @@ export default function StripPrint({ session }: { session: CompleteSession }) {
       </div>
 
       <div className="controls">
+        <div className="swatches" role="group" aria-label="Background">
+          {BACKGROUNDS.map((b) => (
+            <button
+              key={b.id}
+              className="swatch"
+              style={{ background: b.swatch }}
+              aria-pressed={bg === b.id}
+              aria-label={b.label}
+              title={b.label}
+              onClick={() => setBg(b.id)}
+            >
+              {b.id === "hearts" && <span aria-hidden="true">♥</span>}
+            </button>
+          ))}
+        </div>
         <div className="toggle" role="group" aria-label="Film">
           <button aria-pressed={!mono} onClick={() => setMono(false)}>
             Color
@@ -131,6 +149,9 @@ export default function StripPrint({ session }: { session: CompleteSession }) {
             Print it again
           </button>
         </div>
+        <Link className="btn another" href="/">
+          Do another booth
+        </Link>
       </div>
     </section>
   );
