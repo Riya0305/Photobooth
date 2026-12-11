@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { parseSide } from "@/lib/parseSide";
-import { SideTakenError, getSession, saveSide } from "@/lib/store";
+import { SideTakenError, describeError, getSession, saveSide, storageProblem } from "@/lib/store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -14,6 +14,9 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 export async function POST(req: Request, { params }: Ctx) {
+  const problem = storageProblem();
+  if (problem) return NextResponse.json({ error: problem }, { status: 500 });
+
   const { id } = await params;
   const session = await getSession(id);
   if (!session) return NextResponse.json({ error: "Booth not found." }, { status: 404 });
@@ -29,6 +32,6 @@ export async function POST(req: Request, { params }: Ctx) {
     if (err instanceof SideTakenError) {
       return NextResponse.json(await getSession(id), { status: 409 });
     }
-    throw err;
+    return NextResponse.json({ error: describeError(err) }, { status: 500 });
   }
 }

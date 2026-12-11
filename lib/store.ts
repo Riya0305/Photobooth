@@ -115,3 +115,17 @@ export async function readLocalPhoto(key: string): Promise<Buffer | null> {
     return null;
   }
 }
+
+/** Explains a misconfigured deploy instead of failing with a bare 500. */
+export function storageProblem(): string | null {
+  if (!useBlob && process.env.VERCEL) {
+    return "Photo storage isn’t connected: BLOB_READ_WRITE_TOKEN is missing. Connect the Blob store with a read-write token, then redeploy.";
+  }
+  return null;
+}
+
+export function describeError(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  console.error("[booth] storage error:", err);
+  return `Couldn’t save the photos: ${msg}`;
+}
