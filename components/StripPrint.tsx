@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BACKGROUNDS, type BackgroundId } from "@/lib/backgrounds";
+import { rememberGallery } from "@/lib/client";
 import { drawStrip, loadImg, stripDate, stripFileName } from "@/lib/strip";
 import type { CompleteSession } from "@/lib/types";
 
@@ -21,6 +22,7 @@ export default function StripPrint({ session }: { session: CompleteSession }) {
 
   useEffect(() => {
     document.title = `${session.a.name} & ${session.b.name} · Booth for Two`;
+    rememberGallery(session.id);
   }, [session]);
 
   useEffect(() => {
@@ -149,9 +151,14 @@ export default function StripPrint({ session }: { session: CompleteSession }) {
             Print it again
           </button>
         </div>
-        <Link className="btn another" href="/">
-          Do another booth
-        </Link>
+        <div className="actions another">
+          <Link className="btn ghost" href={`/card/${session.id}`}>
+            Make a card
+          </Link>
+          <Link className="btn" href="/">
+            Do another booth
+          </Link>
+        </div>
       </div>
     </section>
   );

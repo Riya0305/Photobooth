@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import type { CSSProperties } from "react";
+import Link from "next/link";
 import { DM_Sans, Parisienne } from "next/font/google";
 import { LACE_URL } from "@/lib/lace";
 import "./globals.css";
@@ -27,6 +28,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       style={{ "--lace": `url("${LACE_URL}")` } as CSSProperties}
     >
       <body>
+        <nav className="topnav" aria-label="Pages">
+          <Link href="/">New booth</Link>
+          <Link href="/gallery">Gallery</Link>
+        </nav>
         <main className="stage">{children}</main>
       </body>
     </html>

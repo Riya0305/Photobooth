@@ -32,7 +32,7 @@ export function loadImg(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function cssFont(varName: string, fallback: string): string {
+export function cssFont(varName: string, fallback: string): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
   return v || fallback;
 }

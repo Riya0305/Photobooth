@@ -1,31 +1,37 @@
 import type { Session } from "./types";
 
 const MINE_KEY = "booth-mine";
+// Every finished strip this browser has opened, newest first. The gallery shows these plus booths started here.
+const GALLERY_KEY = "booth-gallery";
 
-export function readMine(): string[] {
+function readList(key: string): string[] {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(MINE_KEY) ?? "[]");
+    const v: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
     return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
   } catch {
     return [];
   }
 }
 
-export function rememberMine(id: string): void {
+function writeList(key: string, ids: string[]): void {
   try {
-    localStorage.setItem(MINE_KEY, JSON.stringify([id, ...readMine().filter((x) => x !== id)].slice(0, 50)));
+    localStorage.setItem(key, JSON.stringify(ids.slice(0, 100)));
   } catch {
-    /* storage unavailable: the waiting screen just won't be remembered */
+    /* storage unavailable: nothing is remembered */
   }
 }
 
-export function forgetMine(id: string): void {
-  try {
-    localStorage.setItem(MINE_KEY, JSON.stringify(readMine().filter((x) => x !== id)));
-  } catch {
-    /* ignore */
-  }
-}
+export const readMine = (): string[] => readList(MINE_KEY);
+export const rememberMine = (id: string): void => writeList(MINE_KEY, [id, ...readMine().filter((x) => x !== id)]);
+export const forgetMine = (id: string): void => writeList(MINE_KEY, readMine().filter((x) => x !== id));
+
+export const readGallery = (): string[] => readList(GALLERY_KEY);
+export const rememberGallery = (id: string): void =>
+  writeList(GALLERY_KEY, [id, ...readGallery().filter((x) => x !== id)]);
+export const forgetGallery = (id: string): void => {
+  writeList(GALLERY_KEY, readGallery().filter((x) => x !== id));
+  forgetMine(id);
+};
 
 function sideForm(name: string, photos: Blob[]): FormData {
   const form = new FormData();
