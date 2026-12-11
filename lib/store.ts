@@ -1,0 +1,117 @@
+import "server-only";
+import { BlobNotFoundError, head, put } from "@vercel/blob";
+import { randomBytes } from "node:crypto";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import type { Session, Side } from "./types";
+
+type SideKey = "a" | "b";
+
+export class SideTakenError extends Error {}
+
+const ID_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
+const ID_RE = /^[a-z0-9]{10}$/;
+
+export function newId(): string {
+  return Array.from(randomBytes(10), (b) => ID_CHARS[b % ID_CHARS.length]).join("");
+}
+
+export function isId(id: string): boolean {
+  return ID_RE.test(id);
+}
+
+/** Vercel Blob when a token is configured; a local ./.data folder otherwise (dev only). */
+const useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+const LOCAL_ROOT = path.join(process.cwd(), ".data");
+
+const sidePath = (id: string, side: SideKey) => `booth/${id}/${side}.json`;
+
+async function savePhoto(id: string, side: SideKey, i: number, photo: Blob): Promise<string> {
+  const key = `booth/${id}/${side}-${i}.jpg`;
+  if (useBlob) {
+    const res = await put(key, photo, {
+      access: "public",
+      contentType: "image/jpeg",
+      addRandomSuffix: true,
+    });
+    return res.url;
+  }
+  const file = path.join(LOCAL_ROOT, key);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, Buffer.from(await photo.arrayBuffer()));
+  return `/api/local/${key}`;
+}
+
+async function readSide(id: string, side: SideKey): Promise<Side | null> {
+  const key = sidePath(id, side);
+  if (useBlob) {
+    try {
+      const meta = await head(key);
+      const res = await fetch(meta.url, { cache: "no-store" });
+      if (!res.ok) return null;
+      return (await res.json()) as Side;
+    } catch (err) {
+      if (err instanceof BlobNotFoundError) return null;
+      throw err;
+    }
+  }
+  try {
+    return JSON.parse(await fs.readFile(path.join(LOCAL_ROOT, key), "utf8")) as Side;
+  } catch {
+    return null;
+  }
+}
+
+/** Write-once: a side can only be saved one time. */
+async function writeSide(id: string, side: SideKey, data: Side): Promise<void> {
+  const key = sidePath(id, side);
+  const body = JSON.stringify(data);
+  if (useBlob) {
+    try {
+      await put(key, body, {
+        access: "public",
+        contentType: "application/json",
+        addRandomSuffix: false,
+      });
+    } catch (err) {
+      if (await readSide(id, side)) throw new SideTakenError();
+      throw err;
+    }
+    return;
+  }
+  const file = path.join(LOCAL_ROOT, key);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  try {
+    await fs.writeFile(file, body, { flag: "wx" });
+  } catch {
+    throw new SideTakenError();
+  }
+}
+
+export async function getSession(id: string): Promise<Session | null> {
+  if (!isId(id)) return null;
+  const [a, b] = await Promise.all([readSide(id, "a"), readSide(id, "b")]);
+  if (!a) return null;
+  return { id, a, b };
+}
+
+export async function saveSide(
+  id: string,
+  side: SideKey,
+  name: string,
+  photos: Blob[],
+): Promise<Side> {
+  const urls = await Promise.all(photos.map((p, i) => savePhoto(id, side, i, p)));
+  const data: Side = { name, photos: urls, at: new Date().toISOString() };
+  await writeSide(id, side, data);
+  return data;
+}
+
+export async function readLocalPhoto(key: string): Promise<Buffer | null> {
+  if (useBlob || !/^booth\/[a-z0-9]{10}\/[ab]-[0-3]\.jpg$/.test(key)) return null;
+  try {
+    return await fs.readFile(path.join(LOCAL_ROOT, key));
+  } catch {
+    return null;
+  }
+}
