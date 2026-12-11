@@ -118,12 +118,13 @@ export default function Booth({ doneLabel, busy, onDone }: Props) {
 
   return (
     <div className="camera">
+      <div className="polaroid">
       <div className="viewfinder">
         <video ref={videoRef} playsInline muted className={live ? "on" : ""} />
         {phase === "review" && lastUrl && <img className="still" src={lastUrl} alt="Your last shot" />}
         {(phase === "off" || phase === "starting") && (
           <div className="vf-idle">
-            <span className="vf-mark" aria-hidden="true" />
+            <span className="vf-mark" aria-hidden="true">♡</span>
             <p>{phase === "starting" ? "Warming up the camera…" : "Four shots, three seconds apart. Strike a pose."}</p>
           </div>
         )}
@@ -138,6 +139,8 @@ export default function Booth({ doneLabel, busy, onDone }: Props) {
             Shot {Math.min(shots.length + 1, SHOTS)} of {SHOTS}
           </span>
         )}
+      </div>
+        <p className="caption">say cheese ♡</p>
       </div>
 
       <ol className="thumbs" aria-label="Your shots">

@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { DM_Sans, Limelight } from "next/font/google";
+import type { CSSProperties } from "react";
+import { DM_Sans, Parisienne } from "next/font/google";
+import { LACE_URL } from "@/lib/lace";
 import "./globals.css";
 
-const sign = Limelight({ weight: "400", subsets: ["latin"], variable: "--font-sign" });
+const sign = Parisienne({ weight: "400", subsets: ["latin"], variable: "--font-sign" });
 const body = DM_Sans({ subsets: ["latin"], variable: "--font-body" });
 
 export const metadata: Metadata = {
@@ -14,12 +16,16 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#3f0710",
+  themeColor: "#fdf1f4",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${sign.variable} ${body.variable}`}>
+    <html
+      lang="en"
+      className={`${sign.variable} ${body.variable}`}
+      style={{ "--lace": `url("${LACE_URL}")` } as CSSProperties}
+    >
       <body>
         <main className="stage">{children}</main>
       </body>
