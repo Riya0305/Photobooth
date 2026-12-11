@@ -30,4 +30,4 @@ The camera works on `localhost`; on other devices it needs HTTPS (Vercel gives y
 - `POST /api/session/:id`: saves side B once. Every side is write-once (409 if taken).
 - The strip is drawn client-side on a canvas (`lib/strip.ts`); the PDF uses jsPDF at 2 in wide.
 
-Photos are public-but-unguessable Blob URLs. Anyone with a booth link can see it.
+Photos live in a private Blob store and are served through `/api/photo`, so only people with a booth link can see them.

@@ -1,5 +1,5 @@
 import "server-only";
-import { BlobNotFoundError, head, put } from "@vercel/blob";
+import { BlobNotFoundError, get, put } from "@vercel/blob";
 import { randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -11,6 +11,7 @@ export class SideTakenError extends Error {}
 
 const ID_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
 const ID_RE = /^[a-z0-9]{10}$/;
+const PHOTO_KEY_RE = /^booth\/[a-z0-9]{10}\/[ab]-[0-3]\.jpg$/;
 
 export function newId(): string {
   return Array.from(randomBytes(10), (b) => ID_CHARS[b % ID_CHARS.length]).join("");
@@ -20,8 +21,12 @@ export function isId(id: string): boolean {
   return ID_RE.test(id);
 }
 
-/** Vercel Blob when a token is configured; a local ./.data folder otherwise (dev only). */
-const useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+/**
+ * Vercel Blob (private store) when credentials are configured; a local ./.data
+ * folder otherwise (dev only). Photos are never exposed by their Blob URL: the
+ * app serves them through /api/photo/..., so only people with a booth link see them.
+ */
+const useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 const LOCAL_ROOT = path.join(process.cwd(), ".data");
 
 const sidePath = (id: string, side: SideKey) => `booth/${id}/${side}.json`;
@@ -29,27 +34,27 @@ const sidePath = (id: string, side: SideKey) => `booth/${id}/${side}.json`;
 async function savePhoto(id: string, side: SideKey, i: number, photo: Blob): Promise<string> {
   const key = `booth/${id}/${side}-${i}.jpg`;
   if (useBlob) {
-    const res = await put(key, photo, {
-      access: "public",
+    await put(key, photo, {
+      access: "private",
       contentType: "image/jpeg",
-      addRandomSuffix: true,
+      addRandomSuffix: false,
+      allowOverwrite: true,
     });
-    return res.url;
+  } else {
+    const file = path.join(LOCAL_ROOT, key);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, Buffer.from(await photo.arrayBuffer()));
   }
-  const file = path.join(LOCAL_ROOT, key);
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(file, Buffer.from(await photo.arrayBuffer()));
-  return `/api/local/${key}`;
+  return `/api/photo/${key}`;
 }
 
 async function readSide(id: string, side: SideKey): Promise<Side | null> {
   const key = sidePath(id, side);
   if (useBlob) {
     try {
-      const meta = await head(key);
-      const res = await fetch(meta.url, { cache: "no-store" });
-      if (!res.ok) return null;
-      return (await res.json()) as Side;
+      const res = await get(key, { access: "private", useCache: false });
+      if (!res || res.statusCode !== 200) return null;
+      return (await new Response(res.stream).json()) as Side;
     } catch (err) {
       if (err instanceof BlobNotFoundError) return null;
       throw err;
@@ -69,7 +74,7 @@ async function writeSide(id: string, side: SideKey, data: Side): Promise<void> {
   if (useBlob) {
     try {
       await put(key, body, {
-        access: "public",
+        access: "private",
         contentType: "application/json",
         addRandomSuffix: false,
       });
@@ -107,10 +112,20 @@ export async function saveSide(
   return data;
 }
 
-export async function readLocalPhoto(key: string): Promise<Buffer | null> {
-  if (useBlob || !/^booth\/[a-z0-9]{10}\/[ab]-[0-3]\.jpg$/.test(key)) return null;
+/** Reads one booth photo for /api/photo. Returns null for anything that isn't a booth photo. */
+export async function readPhoto(key: string): Promise<BodyInit | null> {
+  if (!PHOTO_KEY_RE.test(key)) return null;
+  if (useBlob) {
+    try {
+      const res = await get(key, { access: "private" });
+      return res && res.statusCode === 200 ? res.stream : null;
+    } catch (err) {
+      if (err instanceof BlobNotFoundError) return null;
+      throw err;
+    }
+  }
   try {
-    return await fs.readFile(path.join(LOCAL_ROOT, key));
+    return new Uint8Array(await fs.readFile(path.join(LOCAL_ROOT, key)));
   } catch {
     return null;
   }
