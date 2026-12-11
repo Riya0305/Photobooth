@@ -1,6 +1,8 @@
 import { heartPath } from "./backgrounds";
+import type { Occasion } from "./types";
 
-export type Occasion = "valentine" | "anniversary" | "birthday";
+export type { Occasion };
+
 
 type Theme = {
   label: string;
@@ -14,7 +16,6 @@ type Theme = {
 
 export const CARD_W = 1800;
 export const CARD_H = 1260;
-export const MESSAGE_MAX = 180;
 
 // Deterministic scatter so the card looks the same every time it's drawn.
 function rand(seed: number): () => number {
@@ -225,11 +226,17 @@ export async function drawCard(
     y += 90;
   }
 
-  ctx.font = `400 44px ${fonts.body}`;
-  const lines = wrap(ctx, text.message.trim(), maxW).slice(0, 7);
+  // Shrink the letter until it fits above the signature.
+  let size = 44;
+  let lines: string[] = [];
+  for (; size >= 26; size -= 2) {
+    ctx.font = `400 ${size}px ${fonts.body}`;
+    lines = wrap(ctx, text.message.trim(), maxW);
+    if (y + lines.length * size * 1.45 < 960) break;
+  }
   for (const line of lines) {
     ctx.fillText(line, cx, y);
-    y += 64;
+    y += size * 1.45;
   }
 
   if (text.from.trim()) {

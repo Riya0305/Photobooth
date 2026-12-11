@@ -3,7 +3,7 @@ import { BlobNotFoundError, get, put } from "@vercel/blob";
 import { randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { Session, Side } from "./types";
+import type { Card, Session, Side } from "./types";
 
 type SideKey = "a" | "b";
 
@@ -112,6 +112,44 @@ export async function saveSide(
   return data;
 }
 
+const cardPath = (id: string) => `card/${id}.json`;
+
+async function readJson<T>(key: string): Promise<T | null> {
+  if (useBlob) {
+    try {
+      const res = await get(key, { access: "private", useCache: false });
+      if (!res || res.statusCode !== 200) return null;
+      return (await new Response(res.stream).json()) as T;
+    } catch (err) {
+      if (err instanceof BlobNotFoundError) return null;
+      throw err;
+    }
+  }
+  try {
+    return JSON.parse(await fs.readFile(path.join(LOCAL_ROOT, key), "utf8")) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function getCard(id: string): Promise<Card | null> {
+  return isId(id) ? readJson<Card>(cardPath(id)) : null;
+}
+
+export async function saveCard(card: Omit<Card, "id" | "at">): Promise<Card> {
+  const full: Card = { ...card, id: newId(), at: new Date().toISOString() };
+  const key = cardPath(full.id);
+  const body = JSON.stringify(full);
+  if (useBlob) {
+    await put(key, body, { access: "private", contentType: "application/json", addRandomSuffix: false });
+  } else {
+    const file = path.join(LOCAL_ROOT, key);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, body, { flag: "wx" });
+  }
+  return full;
+}
+
 /** Reads one booth photo for /api/photo. Returns null for anything that isn't a booth photo. */
 export async function readPhoto(key: string): Promise<BodyInit | null> {
   if (!PHOTO_KEY_RE.test(key)) return null;
@@ -142,5 +180,5 @@ export function storageProblem(): string | null {
 export function describeError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
   console.error("[booth] storage error:", err);
-  return `Couldn’t save the photos: ${msg}`;
+  return `Couldn’t save: ${msg}`;
 }
